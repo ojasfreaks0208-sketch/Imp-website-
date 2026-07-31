@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DNA Storage Simulator</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #0f172a;
+        color: white;
+    }
+    textarea, input {
+        width: 80%;
+        margin: 10px;
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+    }
+    button {
+        padding: 10px 20px;
+        margin: 10px;
+        border: none;
+        border-radius: 6px;
+        background: #38bdf8;
+        cursor: pointer;
+        font-weight: bold;
+    }
+    canvas {
+        background: #020617;
+        border: 1px solid #38bdf8;
+        margin-top: 20px;
+    }
+</style>
+</head>
+<body>
+
+<h1>DNA Storage Simulator</h1>
+
+<textarea id="inputText" placeholder="Enter text to encode..."></textarea><br>
+
+<label>Binary Mapping (2-bit → Base):</label><br>
+<input id="map00" value="A"> 00 →
+<input id="map01" value="T"> 01 →
+<input id="map10" value="C"> 10 →
+<input id="map11" value="G"> 11 <br>
+
+<button onclick="encode()">Encode to DNA</button>
+<button onclick="decode()">Decode to Text</button>
+
+<h3>DNA Sequence:</h3>
+<textarea id="dnaOutput" readonly></textarea>
+
+<h3>Decoded Text:</h3>
+<textarea id="decodedText" readonly></textarea>
+
+<canvas id="dnaCanvas" width="800" height="200"></canvas>
+
+<script>
+function textToBinary(text) {
+    return text.split('').map(char =>
+        char.charCodeAt(0).toString(2).padStart(8, '0')
+    ).join('');
+}
+
+function binaryToText(binary) {
+    let text = '';
+    for (let i = 0; i < binary.length; i += 8) {
+        text += String.fromCharCode(parseInt(binary.substr(i, 8), 2));
+    }
+    return text;
+}
+
+function getMapping() {
+    return {
+        "00": document.getElementById("map00").value.toUpperCase(),
+        "01": document.getElementById("map01").value.toUpperCase(),
+        "10": document.getElementById("map10").value.toUpperCase(),
+        "11": document.getElementById("map11").value.toUpperCase()
+    };
+}
+
+function getReverseMapping(map) {
+    let reverse = {};
+    for (let key in map) {
+        reverse[map[key]] = key;
+    }
+    return reverse;
+}
+
+function encode() {
+    let text = document.getElementById("inputText").value;
+    let binary = textToBinary(text);
+    let map = getMapping();
+
+    let dna = '';
+    for (let i = 0; i < binary.length; i += 2) {
+        dna += map[binary.substr(i, 2)];
+    }
+
+    document.getElementById("dnaOutput").value = dna;
+    drawDNA(dna);
+}
+
+function decode() {
+    let dna = document.getElementById("dnaOutput").value;
+    let map = getMapping();
+    let reverse = getReverseMapping(map);
+
+    let binary = '';
+    for (let base of dna) {
+        if (!reverse[base]) {
+            alert("Invalid DNA base detected!");
+            return;
+        }
+        binary += reverse[base];
+    }
+
+    let text = binaryToText(binary);
+    document.getElementById("decodedText").value = text;
+}
+
+function drawDNA(dna) {
+    let canvas = document.getElementById("dnaCanvas");
+    let ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let colors = {
+        "A": "#22c55e",
+        "T": "#ef4444",
+        "C": "#3b82f6",
+        "G": "#eab308"
+    };
+
+    let x = 10, y = 100;
+    let spacing = 15;
+
+    for (let i = 0; i < dna.length; i++) {
+        let base = dna[i];
+
+        ctx.fillStyle = colors[base] || "white";
+        ctx.beginPath();
+        ctx.arc(x, y + Math.sin(i * 0.3) * 30, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        x += spacing;
+
+        if (x > canvas.width - 20) {
+            x = 10;
+            y += 60;
+        }
+    }
+}
+</script>
+
+</body>
+</html>
